@@ -1,0 +1,33 @@
+# Secrets & local PKI (auto-generated per machine)
+.env
+.env.*
+!.env.production.example
+certs/*.key
+certs/*.crt
+certs/*.srl
+certs/*.csr
+
+# Runtime data, invoice archives & database backups
+data/
+backup/
+backups/
+processed_invoices/
+input_invoices/
+migration_exports/
+*.dump
+*.dump.sha256
+archive_*.tar.gz
+archive_*.tar.gz.sha256
+
+# Python & virtual environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# OS / IDE / logs
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

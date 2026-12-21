@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>AutoArt AI™ — קליטת חשבוניות מאובטחת</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="/static/i18n.js?v=20261215b"></script>
+  <script src="/static/icons.js?v=20261215b"></script>
+  <link rel="stylesheet" href="/static/app.css?v=20261215b">
+  <link rel="icon" type="image/svg+xml" href="/static/logo-autoart.svg">
+</head>
+<body>
+
+<!-- ================= LOGIN VIEW ================= -->
+<div id="loginView" class="login-wrap hidden">
+  <div class="login-controls">
+    <button type="button" class="theme-switch" data-theme-toggle data-i18n-title="theme_toggle_title" aria-label="Toggle theme">
+      <span data-ico="sun" class="ts-icon sun"></span>
+      <span class="ts-track"><span class="ts-thumb"></span></span>
+      <span data-ico="moon" class="ts-icon moon"></span>
+    </button>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn" data-lang-btn="he">עב</button>
+      <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+    </div>
+  </div>
+
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="/static/logo-autoart.svg" alt="AutoArt AI™" class="brand-logo login-logo">
+      <div>
+        <h1 class="brand-wordmark" dir="ltr">AutoArt <span class="brand-ai">AI</span><sup class="brand-tm">™</sup></h1>
+        <p data-i18n="login_subtitle">התחברות מאובטחת למערכת הנהלת החשבונות המקומית</p>
+      </div>
+    </div>
+    <div id="loginErr" class="login-err hidden"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginUser" data-i18n="login_user">שם משתמש</label>
+        <input id="loginUser" name="username" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="loginPass" data-i18n="login_pass">סיסמה</label>
+        <input id="loginPass" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn primary" id="loginBtn">
+        <span data-ico="lock" class="ico"></span>
+        <span data-i18n="login_btn">התחבר למערכת</span>
+      </button>
+    </form>
+    <div class="login-tm" data-i18n="trademark_copyright">© 2026 AutoArt AI™ · כל הזכויות שמורות</div>
+  </div>
+</div>
+
+<!-- ================= APP SHELL ================= -->
+<div id="appView" class="app-shell hidden">
+  <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <img src="/static/logo-autoart.svg" alt="AutoArt AI™" class="brand-logo">
+      <div class="brand-text">
+        <div class="brand-name brand-wordmark" dir="ltr">AutoArt <span class="brand-ai">AI</span><sup class="brand-tm">™</sup></div>
+        <div class="office" id="officeName"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-badge-wrap">
+      <span class="badge-local" id="modelBadge">
+        <span data-ico="shield-check" class="ico ico-sm"></span>
+        <span>100% מקומי</span>
+      </span>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      <div class="nav-group-label" data-i18n="nav_section_workspace">סביבת עבודה</div>
+      <button type="button" class="nav-item active" data-tab="dash">
+        <span data-ico="grid" class="nav-ico"></span>
+        <span data-i18n="nav_dash">לוח בקרה</span>
+      </button>
+      <button type="button" class="nav-item" data-tab="batches">
+        <span data-ico="layers" class="nav-ico"></span>
+        <span data-i18n="nav_batches">אצוות וייבוא להנה"ח</span>
+      </button>
+
+      <div class="nav-group-label admin-only hidden" data-i18n="nav_section_admin">ניהול ומערכת</div>
+      <button type="button" class="nav-item admin-only hidden" data-tab="config">
+        <span data-ico="sliders" class="nav-ico"></span>
+        <span data-i18n="nav_config">הגדרות</span>
+      </button>
+      <button type="button" class="nav-item admin-only hidden" data-tab="ai-rules">
+        <span data-ico="sparkles" class="nav-ico"></span>
+        <span data-i18n="nav_ai_rules">חוקי AI</span>
+      </button>
+      <button type="button" class="nav-item admin-only hidden" data-tab="users">
+        <span data-ico="users" class="nav-ico"></span>
+        <span data-i18n="nav_users">משתמשים</span>
+      </button>
+      <button type="button" class="nav-item admin-only hidden" data-tab="system">
+        <span data-ico="activity" class="nav-ico"></span>
+        <span data-i18n="nav_system">מערכת ולוגים</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <a class="nav-ext" href="https://n8n.localhost" target="_blank" rel="noopener">
+        <span data-ico="workflow" class="nav-ico"></span>
+        <span data-i18n="nav_ext_n8n">n8n תהליכים</span>
+      </a>
+      <a class="nav-ext" href="https://mail.localhost" target="_blank" rel="noopener">
+        <span data-ico="mail" class="nav-ico"></span>
+        <span data-i18n="nav_ext_mail">דואר התראות</span>
+      </a>
+      <div class="sidebar-tm">
+        <img src="/static/logo-autoart.svg" alt="" class="tm-logo">
+        <span data-i18n="trademark_powered">מופעל ע"י AutoArt AI™</span>
+      </div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <button type="button" class="menu-btn" id="btnMenuToggle" aria-label="Menu">
+        <span data-ico="menu" class="ico"></span>
+      </button>
+      <h1 class="page-title" id="pageTitle" data-i18n="title_dash">לוח בקרה — קליטת חשבוניות</h1>
+
+      <div class="search-wrap">
+        <span data-ico="search" class="search-ico"></span>
+        <input id="docSearch" type="search" class="search-input" data-i18n-placeholder="search_placeholder" placeholder="חיפוש ספק, מס' חשבונית, לקוח או תיאור...">
+      </div>
+
+      <div class="topbar-actions">
+        <div class="client-filter-wrap">
+          <label for="clientFilter" class="fs-12 muted" data-i18n="client_filter_lbl">לקוח:</label>
+          <select id="clientFilter" class="top-select"><option value="">כל הלקוחות</option></select>
+        </div>
+
+        <button type="button" class="theme-switch" data-theme-toggle data-i18n-title="theme_toggle_title" aria-label="Toggle theme">
+          <span data-ico="sun" class="ts-icon sun"></span>
+          <span class="ts-track"><span class="ts-thumb"></span></span>
+          <span data-ico="moon" class="ts-icon moon"></span>
+        </button>
+
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-btn="he">עב</button>
+          <button type="button" class="lang-btn" data-lang-btn="en">EN</button>
+        </div>
+
+        <span class="user-pill" id="userBadge"></span>
+        <button type="button" class="hbtn" id="btnChangePw" data-i18n-title="pw_title">
+          <span data-ico="key" class="ico ico-sm"></span>
+          <span data-i18n="btn_password">סיסמה</span>
+        </button>
+        <button type="button" class="hbtn danger" id="btnLogout">
+          <span data-ico="logout" class="ico ico-sm"></span>
+          <span data-i18n="btn_logout">התנתק</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ================= DASHBOARD ================= -->
+      <section id="tab-dash">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="top-widgets">
+          <div class="panel">
+            <div class="panel-h">
+              <span data-ico="upload-cloud" class="ico ico-accent"></span>
+              <h3 data-i18n="upload_title">העלאת חשבוניות מהמחשב</h3>
+            </div>
+            <div class="panel-b upload-box">
+              <div class="flex-gap">
+                <label for="uploadClient" class="fs-13 muted" data-i18n="upload_client_lbl">שיוך ללקוח:</label>
+                <select id="uploadClient" class="top-select grow"></select>
+              </div>
+              <div class="dropzone" id="dropzone" tabindex="0">
+                <div class="dz-icon"><span data-ico="upload-cloud" class="ico ico-lg ico-accent"></span></div>
+                <div class="dz-title" data-i18n="dz_title">גררו לכאן קבצי PDF או תמונות (JPG/PNG)</div>
+                <div class="dz-sub" data-i18n="dz_sub">או לחצו לבחירת קבצים · נסרק אוטומטית ע"י n8n והמודל המקומי</div>
+                <input type="file" id="uploadInput" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" class="hidden">
+              </div>
+              <div class="up-list" id="uploadList"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-h">
+              <span data-ico="activity" class="ico ico-accent"></span>
+              <h3 data-i18n="cat_title">הוצאות לפי סוג</h3>
+            </div>
+            <div class="panel-b cat-widget">
+              <div id="catDonut" class="cat-donut"></div>
+              <div class="bars" id="catBars"></div>
+            </div>
+          </div>
+
+          <div class="privacy">
+            <h4>
+              <span data-ico="shield-check" class="ico ico-accent"></span>
+              <span data-i18n="privacy_title">פרטיות ואבטחה מקומית</span>
+            </h4>
+            <ul>
+              <li data-i18n="privacy_b1">כל החיבורים מוצפנים (HTTPS + PostgreSQL TLS)</li>
+              <li data-i18n="privacy_b2">מודל ה-AI רץ מקומית — שום חשבונית לא יוצאת לענן</li>
+              <li data-i18n="privacy_b3">אפס עלות לפי דף / טוקן</li>
+              <li data-i18n="privacy_b4">כל פעולה מתועדת ביומן הביקורת לפי משתמש</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <span data-ico="file-text" class="ico ico-accent"></span>
+            <h3 data-i18n="docs_title">מסמכים</h3>
+            <div class="chips" id="statusChips"></div>
+            <div class="actions">
+              <button type="button" class="btn green" id="btnApproveAll"></button>
+              <button type="button" class="btn accent hidden" id="btnDirectImportDash"></button>
+              <button type="button" class="btn primary" id="btnBatch"></button>
+              <button type="button" class="btn" id="btnSummary">
+                <span data-ico="mail" class="ico ico-sm"></span>
+                <span data-i18n="btn_send_summary">שלח סיכום עכשיו</span>
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="docs">
+              <thead><tr>
+                <th data-i18n="th_id">#</th>
+                <th data-i18n="th_client">לקוח</th>
+                <th data-i18n="th_vendor">ספק</th>
+                <th data-i18n="th_date">תאריך</th>
+                <th data-i18n="th_inv_num">מס' חשבונית</th>
+                <th data-i18n="th_doc_type">סוג מסמך</th>
+                <th data-i18n="th_net">לפני מע"מ</th>
+                <th data-i18n="th_vat">מע"מ</th>
+                <th data-i18n="th_total">סה"כ</th>
+                <th data-i18n="th_category">סוג הוצאה</th>
+                <th data-i18n="th_status">סטטוס</th>
+                <th data-i18n="th_issues">חריגים</th>
+                <th data-i18n="th_actions"></th>
+              </tr></thead>
+              <tbody id="docRows"></tbody>
+            </table>
+            <div class="empty" id="emptyState">
+              <div class="big"><span data-ico="inbox" class="ico ico-xl"></span></div>
+              <div id="emptyStateText" data-i18n="empty_docs">אין עדיין מסמכים. גררו חשבוניות לתיבת ההעלאה למעלה או לתיקייה C:\git\ai-accounting\input_invoices</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BATCHES & DIRECT IMPORT ================= -->
+      <section id="tab-batches" class="hidden">
+        <div class="panel mb-16 hidden" id="directImportPanel">
+          <div class="panel-h">
+            <span data-ico="send" class="ico ico-accent"></span>
+            <h3><span data-i18n="batches_direct_title">ייבוא ישיר לתוכנת הנהלת החשבונות</span> (<span id="connNameLbl"></span>)</h3>
+          </div>
+          <div class="panel-b flex-gap">
+            <span class="muted" data-i18n="batches_direct_desc">שולח את כל המסמכים המאושרים שטרם סונכרנו ישירות לחיבור המוגדר ונועל אותם נגד כפילות.</span>
+            <button type="button" class="btn accent ms-auto" id="btnDirectImportTab">
+              <span data-ico="send" class="ico ico-sm"></span>
+              <span data-i18n="batches_direct_btn">ייבא מסמכים מאושרים כעת</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel mb-16">
+          <div class="panel-h">
+            <span data-ico="package" class="ico ico-accent"></span>
+            <h3 data-i18n="batches_file_title">יצירת אצוות קבצים (חשבשבת / רווחית)</h3>
+          </div>
+          <div class="panel-b">
+            <p class="mt-0 muted" data-i18n="batches_file_desc">האצווה כוללת רק מסמכים שאושרו ע"י המשתמש ושטרם יוצאו. לאחר הייצוא המסמכים ננעלים — כך שאין סכנה לקליטה כפולה.</p>
+            <div class="batch-create">
+              <span data-i18n="batches_fmt_lbl">פורמט:</span>
+              <span id="formatChecks"></span>
+              <span id="approvedCount" class="muted"></span>
+              <button type="button" class="btn primary" id="btnCreateBatch">
+                <span data-ico="package" class="ico ico-sm"></span>
+                <span data-i18n="batches_create_btn">צור אצווה והורד קבצים</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel mb-16">
+          <div class="panel-h">
+            <span data-ico="layers" class="ico ico-accent"></span>
+            <h3 data-i18n="batches_hist_title">היסטוריית אצוות קבצים</h3>
+          </div>
+          <div class="panel-b pad-0 table-wrap">
+            <table class="batches">
+              <thead><tr>
+                <th data-i18n="batches_th_id">מס' אצווה</th>
+                <th data-i18n="batches_th_created">נוצרה</th>
+                <th data-i18n="batches_th_by">ע"י</th>
+                <th data-i18n="batches_th_client">לקוח</th>
+                <th data-i18n="batches_th_docs">מסמכים</th>
+                <th data-i18n="batches_th_total">סה"כ</th>
+                <th data-i18n="batches_th_status">סטטוס</th>
+                <th data-i18n="batches_th_files">קבצים להורדה</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="batchRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <span data-ico="plug" class="ico ico-accent"></span>
+            <h3 data-i18n="runs_title">היסטוריית סנכרון API (לקוחות וייבוא)</h3>
+          </div>
+          <div class="panel-b pad-0 table-wrap">
+            <table class="batches">
+              <thead><tr>
+                <th data-i18n="runs_th_id">#</th>
+                <th data-i18n="runs_th_time">זמן</th>
+                <th data-i18n="runs_th_provider">ספק חיבור</th>
+                <th data-i18n="runs_th_action">פעולה</th>
+                <th data-i18n="runs_th_user">משתמש</th>
+                <th data-i18n="runs_th_status">סטטוס</th>
+                <th data-i18n="runs_th_count">כמות</th>
+              </tr></thead>
+              <tbody id="runRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CONFIGURATION (ADMIN) ================= -->
+      <section id="tab-config" class="hidden">
+        <div class="flex-gap mb-16">
+          <h2 class="mt-0 section-heading">
+            <span data-ico="sliders" class="ico ico-accent"></span>
+            <span data-i18n="cfg_page_title">הגדרות מערכת</span>
+          </h2>
+          <button type="button" class="btn primary ms-auto" id="btnSaveSettings">
+            <span data-ico="save" class="ico ico-sm"></span>
+            <span data-i18n="cfg_save_btn">שמור הגדרות</span>
+          </button>
+        </div>
+        <div class="cfg-grid" id="configContainer"></div>
+      </section>
+
+      <!-- ================= AI RULES (ADMIN) ================= -->
+      <section id="tab-ai-rules" class="hidden">
+        <div class="panel">
+          <div class="panel-h">
+            <span data-ico="sparkles" class="ico ico-accent"></span>
+            <h3 data-i18n="rules_title">חוקי הקשר למודל (LLM Prompt Rules)</h3>
+            <div class="actions">
+              <button type="button" class="btn primary" id="btnNewRule">
+                <span data-ico="plus" class="ico ico-sm"></span>
+                <span data-i18n="rules_new_btn">חוק חדש</span>
+              </button>
+              <button type="button" class="btn" id="btnExportRules">
+                <span data-ico="download" class="ico ico-sm"></span>
+                <span data-i18n="rules_export_btn">ייצוא JSON</span>
+              </button>
+              <button type="button" class="btn" id="btnImportRules">
+                <span data-ico="upload-cloud" class="ico ico-sm"></span>
+                <span data-i18n="rules_import_btn">ייבוא JSON</span>
+              </button>
+              <button type="button" class="btn" id="btnRestoreDefaultRules">
+                <span data-ico="rotate-ccw" class="ico ico-sm"></span>
+                <span data-i18n="rules_restore_btn">שחזר ברירות מחדל</span>
+              </button>
+              <button type="button" class="btn accent" id="btnPreviewPrompt">
+                <span data-ico="eye" class="ico ico-sm"></span>
+                <span data-i18n="rules_preview_btn">תצוגה מקדימה של הפרומפט</span>
+              </button>
+            </div>
+          </div>
+          <div class="panel-b">
+            <p class="mt-0 muted" data-i18n="rules_desc">חוקים פעילים מוזרקים דינמית לפרומפט המערכת של מודל ה-AI בכל קריאת חשבונית (Text / Vision) — לפי סדר עדיפות (מספר נמוך יותר = קודם).</p>
+            <div class="rule-filters">
+              <div class="chips" id="ruleCatChips"></div>
+              <div class="flex-gap">
+                <label for="ruleScopeFilter" class="fs-13 muted" data-i18n="rules_scope_lbl">מצב החלה:</label>
+                <select id="ruleScopeFilter" class="btn">
+                  <option value="" data-i18n="rules_scope_all">הכל</option>
+                  <option value="both" data-i18n="rules_scope_both">טקסט + תמונה</option>
+                  <option value="text" data-i18n="rules_scope_text">טקסט בלבד</option>
+                  <option value="vision" data-i18n="rules_scope_vision">תמונה (Vision)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="panel-b pad-0">
+            <div class="table-wrap">
+              <table class="batches rules-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="rules_th_prio">עדיפות</th>
+                    <th data-i18n="rules_th_name">שם החוק</th>
+                    <th data-i18n="rules_th_cat">קטגוריה</th>
+                    <th data-i18n="rules_th_scope">מצב החלה</th>
+                    <th data-i18n="rules_th_inst">הנחיה ל-AI (Instruction)</th>
+                    <th data-i18n="rules_th_active">פעיל</th>
+                    <th data-i18n="rules_th_updated">עודכן</th>
+                    <th data-i18n="rules_th_actions">פעולות</th>
+                  </tr>
+                </thead>
+                <tbody id="ruleRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="promptPreviewPanel" class="panel mt-16 hidden">
+          <div class="panel-h">
+            <span data-ico="eye" class="ico ico-accent"></span>
+            <h3 data-i18n="rules_prev_title">תצוגה מקדימה של הפרומפט החי (Live System Prompt)</h3>
+            <span class="status s-ready" id="previewRuleCount">0 חוקים פעילים</span>
+            <div class="actions">
+              <label for="previewModeSelect" class="fs-13 muted" data-i18n="rules_prev_mode">מצב:</label>
+              <select id="previewModeSelect" class="btn">
+                <option value="text">Text PDF</option>
+                <option value="vision">Vision</option>
+              </select>
+              <button type="button" class="btn" id="btnClosePreview" data-i18n="rules_prev_close">סגור תצוגה</button>
+            </div>
+          </div>
+          <div class="panel-b">
+            <pre id="promptPreviewText" class="prompt-preview"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= USERS (ADMIN) ================= -->
+      <section id="tab-users" class="hidden">
+        <div class="panel mb-16">
+          <div class="panel-h">
+            <span data-ico="users" class="ico ico-accent"></span>
+            <h3 data-i18n="users_add_title">הוספת משתמש חדש</h3>
+          </div>
+          <div class="panel-b">
+            <form id="createUserForm" class="flex-gap">
+              <input name="username" data-i18n-placeholder="users_un_ph" placeholder="שם משתמש (אנגלית)" required pattern="[a-zA-Z0-9_.\-]+" class="btn">
+              <input name="display_name" data-i18n-placeholder="users_dn_ph" placeholder="שם תצוגה" required class="btn">
+              <input name="password" type="password" data-i18n-placeholder="users_pw_ph" placeholder="סיסמה (מינימום 8 תווים)" required minlength="8" class="btn">
+              <select name="role" class="btn">
+                <option value="bookkeeper" data-i18n="role_bookkeeper">מנהלת חשבונות</option>
+                <option value="admin" data-i18n="role_admin_full">מנהל מערכת</option>
+              </select>
+              <button type="submit" class="btn primary">
+                <span data-ico="plus" class="ico ico-sm"></span>
+                <span data-i18n="users_create_btn">צור משתמש</span>
+              </button>
+            </form>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">
+            <span data-ico="users" class="ico ico-accent"></span>
+            <h3 data-i18n="users_list_title">משתמשי המערכת</h3>
+          </div>
+          <div class="panel-b pad-0 table-wrap">
+            <table class="batches">
+              <thead><tr>
+                <th data-i18n="users_th_un">שם משתמש</th>
+                <th data-i18n="users_th_dn">שם תצוגה</th>
+                <th data-i18n="users_th_role">הרשאה</th>
+                <th data-i18n="users_th_status">סטטוס</th>
+                <th data-i18n="users_th_mustpw">החלפת סיסמה נדרשת</th>
+                <th data-i18n="users_th_last">התחברות אחרונה</th>
+                <th></th>
+              </tr></thead>
+              <tbody id="userRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= SYSTEM & DIAGNOSTICS (ADMIN) ================= -->
+      <section id="tab-system" class="hidden">
+        <div class="panel mb-16">
+          <div class="panel-h">
+            <span data-ico="activity" class="ico ico-accent"></span>
+            <h3 data-i18n="sys_title">איסוף לוגים ואבחון תקלות</h3>
+            <div class="actions">
+              <label for="diagHours" class="fs-13 muted" data-i18n="sys_hours_lbl">טווח לוגים:</label>
+              <select id="diagHours" class="btn">
+                <option value="6" data-i18n="sys_h6">6 שעות אחרונות</option>
+                <option value="24" selected data-i18n="sys_h24">24 שעות אחרונות</option>
+                <option value="72" data-i18n="sys_h72">72 שעות אחרונות</option>
+              </select>
+              <button type="button" class="btn primary" id="btnDownloadDiag">
+                <span data-ico="download" class="ico ico-sm"></span>
+                <span data-i18n="sys_download_btn">הורד חבילת אבחון (ZIP)</span>
+              </button>
+              <button type="button" class="btn" id="btnRefreshSys">
+                <span data-ico="refresh" class="ico ico-sm"></span>
+                <span data-i18n="sys_refresh_btn">רענן סטטוס</span>
+              </button>
+            </div>
+          </div>
+          <div class="panel-b">
+            <p class="mt-0 muted" data-i18n="sys_desc">חבילת האבחון כוללת לוגים של כל הקונטיינרים (ללא סיסמאות/טוקנים), גרסאות Windows/Ubuntu/Docker/Python/PostgreSQL/n8n/Ollama, הגדרות מצונזרות ושגיאות אחרונות.</p>
+            <div id="sysVersions" class="meta-line"></div>
+          </div>
+        </div>
+        <div class="sys-grid" id="sysContainers"></div>
+      </section>
+
+      <footer class="app-footer">
+        <span class="brand-wordmark-sm" dir="ltr">AutoArt <span class="brand-ai">AI</span><sup class="brand-tm">™</sup></span>
+        <span>·</span>
+        <span data-i18n="trademark_tagline">אוטומציה חכמה ומאובטחת להנהלת חשבונות</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+<datalist id="vendorList"></datalist>
+<script src="/static/app.js?v=20261215b"></script>
+</body>
+</html>

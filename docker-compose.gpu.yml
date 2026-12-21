@@ -1,0 +1,12 @@
+# NVIDIA GPU Acceleration Override for Ollama
+# Automatically applied by start_demo.ps1 when an NVIDIA GPU is detected in Docker.
+# Manual usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

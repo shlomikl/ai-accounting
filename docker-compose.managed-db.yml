@@ -1,0 +1,48 @@
+# Managed HA PostgreSQL Override (AWS RDS / Azure Flexible Server / GCP Cloud SQL)
+# Usage:
+#   1. Place your cloud provider CA bundle at ./certs/managed-ca.crt
+#   2. Set DATABASE_URL, POSTGRES_HOST, N8N_POSTGRES_HOST, passwords in .env (see .env.production.example)
+#   3. Run: docker compose -f docker-compose.yml -f docker-compose.managed-db.yml up -d --build
+
+services:
+  postgres:
+    profiles:
+      - disabled-local-db
+
+  accounting-api:
+    environment:
+      - POSTGRES_SSLROOTCERT=${POSTGRES_SSLROOTCERT:-/certs/managed-ca.crt}
+    volumes:
+      - ./certs/managed-ca.crt:/certs/managed-ca.crt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+      docker-socket-proxy:
+        condition: service_started
+
+  pg-backup:
+    environment:
+      - POSTGRES_SSLROOTCERT=${POSTGRES_SSLROOTCERT:-/certs/managed-ca.crt}
+    volumes:
+      - ./certs/managed-ca.crt:/certs/managed-ca.crt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  n8n:
+    environment:
+      - DB_POSTGRESDB_SSL_CA_FILE=${POSTGRES_SSLROOTCERT:-/certs/managed-ca.crt}
+    volumes:
+      - ./certs/managed-ca.crt:/certs/managed-ca.crt:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+      accounting-api:
+        condition: service_healthy
+
+networks:
+  db_net:
+    internal: false

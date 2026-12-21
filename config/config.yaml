@@ -1,0 +1,144 @@
+# ============================================================
+#  AI Accounting Demo - default configuration
+#  Seeded into PostgreSQL settings table on first startup;
+#  runtime edits via the UI Configuration page take precedence.
+# ============================================================
+
+office_name: "משרד רו\"ח לדוגמה"
+dashboard_url: "https://localhost"
+
+# ---- AI model (local Ollama via internal TLS proxy) ----
+ollama:
+  url: "https://ollama-tls:11435"
+  model: "qwen2.5:3b"
+  vision_model: "gemma3:4b"   # Vision fallback when Hebrew OCR fails or degrades
+  num_ctx: 2048
+  temperature: 0.1
+  keep_alive: "30m"
+
+# ---- Extraction ----
+extraction:
+  min_text_chars: 40          # less text than this -> try OCR, then fallback to vision
+  max_text_chars: 3500        # trim very long documents before sending to the model
+  vision_dpi: 150
+  ocr_enabled: true           # fast Python Tesseract Hebrew OCR before Vision fallback
+  ocr_lang: "heb+eng"
+  ocr_dpi: 220
+
+# ---- VAT rules (Israel) ----
+vat:
+  rates:
+    - { from: "2000-01-01", rate: 0.17 }
+    - { from: "2025-01-01", rate: 0.18 }
+  tolerance_ils: 1.0
+
+# ---- Allocation number (מספר הקצאה) thresholds - amount BEFORE VAT ----
+allocation:
+  thresholds:
+    - { from: "2024-01-01", amount: 25000 }
+    - { from: "2025-01-01", amount: 20000 }
+    - { from: "2026-01-01", amount: 10000 }
+    - { from: "2026-06-01", amount: 5000 }
+
+# ---- Business value & export ----
+roi:
+  minutes_saved_per_invoice: 3
+default_export_format: "hashavshevet"
+
+# ---- Email (Mailpit over STARTTLS for demo; switch to real SMTP in UI) ----
+email:
+  enabled: true
+  smtp_host: "mailpit"
+  smtp_port: 1025
+  smtp_user: ""
+  smtp_password: ""
+  use_tls: true
+  from_address: "ai-bookkeeping@demo-office.local"
+  from_name: "מערכת קליטת חשבוניות AI"
+  to_addresses: ["bookkeeper@demo-office.local"]
+  instant_alerts: true
+  daily_summary_hour: 18
+
+# ---- Accounting software integration ----
+integration:
+  provider: "file"            # file | simulator | rivhit | hashavshevet
+  simulator_target: "rivhit"  # rivhit | hashavshevet (for demo simulator labels)
+  rivhit_api_token: ""
+  wizcloud_url: "https://api.wizcloud.co.il"
+  wizcloud_private_key: ""
+  wizcloud_db_name: ""
+  auto_sync_customers: true
+
+# ---- Direct channel ingestion (Email IMAP/Graph & WhatsApp) ----
+channels:
+  email_ingest:
+    enabled: false
+    protocol: "imap"          # imap | graph
+    imap_host: ""
+    imap_port: 993
+    imap_use_ssl: true
+    imap_user: ""
+    imap_password: ""
+    imap_mailbox: "INBOX"
+    graph_tenant_id: ""
+    graph_client_id: ""
+    graph_client_secret: ""
+    graph_mailbox: ""
+    mark_as_read: true
+    poll_interval_minutes: 5
+    allowed_senders: []
+    default_client: ""
+  whatsapp:
+    enabled: false
+    provider: "meta_cloud"    # meta_cloud | twilio | evolution | custom_webhook
+    phone_number_id: ""
+    api_base_url: ""
+    access_token: ""
+    twilio_account_sid: ""
+    webhook_secret: ""
+    allowed_numbers: []
+    default_client: ""
+
+# ---- Document archive storage, scaling & retention (Israeli 7-year compliance) ----
+storage:
+  backend: "local"               # local | s3
+  immutable_approved: true       # Mark approved/exported files read-only (0444) to prevent accidental edits
+  retention_approved_years: 7    # Statutory retention period (never auto-deleted)
+  retention_rejected_days: 90    # Purge rejected files after N days (0 = keep forever; DB audit preserved)
+  retention_failed_days: 30      # Purge failed/unreadable files after N days (0 = keep forever)
+  retention_processing_hours: 24 # Clean orphaned _processing temp files older than N hours
+  cleanup_empty_inbox_dirs: true # Remove empty auto-detect subfolders in input_invoices
+  s3_endpoint_url: ""            # e.g. https://s3.eu-west-1.amazonaws.com or http://minio:9000
+  s3_region: "eu-west-1"
+  s3_bucket: ""
+  s3_prefix: "invoices"
+  s3_access_key_id: ""
+  s3_secret_access_key: ""
+  s3_path_style: true
+
+# ---- Chart of accounts: expense categories (key -> account card) ----
+categories:
+  fuel:         { name: "דלק ואחזקת רכב",          account: "6100" }
+  office:       { name: "ציוד משרדי",               account: "6200" }
+  software:     { name: "תוכנה ומחשוב",             account: "6300" }
+  rent:         { name: "שכירות",                   account: "6400" }
+  telecom:      { name: "תקשורת וטלפון",             account: "6500" }
+  hospitality:  { name: "כיבוד ואירוח",              account: "6600" }
+  travel:       { name: "נסיעות, חניה ותחבורה",      account: "6700" }
+  professional: { name: "ייעוץ ושירותים מקצועיים",    account: "6800" }
+  utilities:    { name: "חשמל ומים",                 account: "6900" }
+  other:        { name: "הוצאות אחרות",              account: "6950" }
+
+accounts:
+  input_vat: "1510"
+  vendor_base: 40000
+
+document_types:
+  tax_invoice:          "חשבונית מס"
+  tax_invoice_receipt:  "חשבונית מס-קבלה"
+  receipt:              "קבלה"
+  payment_confirmation: "אישור תשלום"
+  credit_note:          "חשבונית זיכוי"
+  other:                "אחר"
+
+vat_deductible_types: ["tax_invoice", "tax_invoice_receipt", "credit_note"]

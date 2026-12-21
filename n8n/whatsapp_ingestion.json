@@ -1,0 +1,74 @@
+{
+  "name": "AI Accounting - WhatsApp Invoice Webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WhatsApp Invoice Ingestion Webhook\n- Configure WhatsApp directly in the Dashboard UI (**Settings -> WhatsApp Invoice Ingestion** -> `https://localhost/api/webhooks/whatsapp`), OR use this n8n webhook at `POST https://n8n.localhost/webhook/whatsapp-invoice`.\n\nAccepts:\n- Direct JSON (`{ filename, content_base64, sender, client }`)\n- Meta WhatsApp Cloud API / Twilio / Evolution webhook payloads (`MediaUrl0` / `media_url` + `From` / `sender`)\n- Matches customer automatically by sender phone when an accounting connector is active.",
+        "height": 180,
+        "width": 460
+      },
+      "id": "44444444-0000-4000-8000-000000000000",
+      "name": "WhatsApp Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -180]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-invoice",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "44444444-0001-4000-8000-000000000001",
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 40]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\nconst items = $input.all();\nconst extFromMime = (mime) => {\n  const m = String(mime || '').toLowerCase();\n  if (m.includes('pdf')) return 'pdf';\n  if (m.includes('png')) return 'png';\n  if (m.includes('webp')) return 'webp';\n  return 'jpg';\n};\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const body = (item.json && item.json.body) ? item.json.body : (item.json || {});\n  const sender = body.sender || body.From || body.from || body.data?.key?.remoteJid || '';\n  const client = body.client || null;\n  let filename = body.filename || '';\n  let content_base64 = body.content_base64 || body.data?.base64 || '';\n\n  if (!content_base64 && item.binary) {\n    const keys = Object.keys(item.binary);\n    if (keys.length) {\n      const k = keys[0];\n      const meta = item.binary[k];\n      filename = filename || meta.fileName || `whatsapp.${meta.fileExtension || 'jpg'}`;\n      const buf = await this.helpers.getBinaryDataBuffer(i, k);\n      content_base64 = buf.toString('base64');\n    }\n  }\n  const mediaUrl = body.media_url || body.MediaUrl0 || '';\n  if (!content_base64 && mediaUrl) {\n    const resp = await this.helpers.httpRequest({ method: 'GET', url: mediaUrl, encoding: 'arraybuffer' });\n    content_base64 = Buffer.from(resp).toString('base64');\n  }\n  if (!filename) {\n    const ext = extFromMime(body.mime_type || body.MediaContentType0);\n    filename = `whatsapp_${Date.now()}.${ext}`;\n  }\n  if (content_base64) {\n    out.push({\n      json: {\n        filename,\n        content_base64,\n        source: 'whatsapp',\n        sender: String(sender).slice(0, 250),\n        subject: body.caption || body.Body || 'WhatsApp',\n        client,\n      },\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "44444444-0002-4000-8000-000000000002",
+      "name": "Normalize WhatsApp Media",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [280, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://accounting-api:8443/api/ingest/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "44444444-0003-4000-8000-000000000003",
+      "name": "Ingest WhatsApp Media via API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [560, 40],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "acct-svc-token-01",
+          "name": "Accounting API Service Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [[{"node": "Normalize WhatsApp Media", "type": "main", "index": 0}]]
+    },
+    "Normalize WhatsApp Media": {
+      "main": [[{"node": "Ingest WhatsApp Media via API", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

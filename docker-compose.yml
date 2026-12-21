@@ -1,0 +1,311 @@
+# AI Accounting Demo v2 - Hardened Multi-Container Stack
+# Only Caddy exposes localhost:443 / localhost:80. All internal links use TLS.
+
+x-json-log: &json-log
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: caddy-proxy
+    ports:
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:80:80"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      app_net:
+        aliases:
+          - ollama-tls
+      ollama_net: {}
+    depends_on:
+      - accounting-api
+      - n8n
+      - mailpit
+      - ollama
+    logging: *json-log
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:19-alpine
+    container_name: postgres-db
+    ports:
+      - "127.0.0.1:${POSTGRES_LOCAL_PORT:-5432}:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_SUPER_PASSWORD}
+      - POSTGRES_DB=postgres
+      - PGDATA=/var/lib/postgresql/19/docker
+      - ACCOUNTING_DB_PASSWORD=${ACCOUNTING_DB_PASSWORD}
+      - ACCOUNTING_RO_PASSWORD=${ACCOUNTING_RO_PASSWORD}
+      - N8N_DB_PASSWORD=${N8N_DB_PASSWORD}
+      - TZ=Asia/Jerusalem
+    volumes:
+      - postgres_19_data:/var/lib/postgresql
+      - ./certs:/certs-ro:ro
+      - ./infra/postgres/entrypoint.sh:/usr/local/bin/pg-tls-entrypoint.sh:ro
+      - ./infra/postgres/01-init-dbs.sh:/docker-entrypoint-initdb.d/01-init-dbs.sh:ro
+      - ./infra/postgres/02-enforce-tls.sh:/docker-entrypoint-initdb.d/02-enforce-tls.sh:ro
+      - ./infra/postgres/03-init-readonly-role.sh:/docker-entrypoint-initdb.d/03-init-readonly-role.sh:ro
+    entrypoint: ["/bin/sh", "/usr/local/bin/pg-tls-entrypoint.sh"]
+    networks:
+      - db_net
+      - db_local_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    logging: *json-log
+    restart: unless-stopped
+
+  accounting-api:
+    build: ./accounting-api
+    deploy:
+      replicas: ${API_REPLICAS:-2}
+    environment:
+      - TZ=Asia/Jerusalem
+      - DATABASE_URL=${DATABASE_URL:-}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-accounting}
+      - POSTGRES_USER=${POSTGRES_USER:-accounting_app}
+      - ACCOUNTING_DB_PASSWORD=${ACCOUNTING_DB_PASSWORD}
+      - POSTGRES_SSLMODE=${POSTGRES_SSLMODE:-verify-full}
+      - POSTGRES_SSLROOTCERT=${POSTGRES_SSLROOTCERT:-/certs/ca.crt}
+      - UVICORN_WORKERS=${UVICORN_WORKERS:-1}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-10}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-10}
+      - N8N_SERVICE_TOKEN=${N8N_SERVICE_TOKEN}
+      - APP_ENCRYPTION_KEY=${APP_ENCRYPTION_KEY}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - DOCKER_PROXY_URL=http://docker-socket-proxy:2375
+    volumes:
+      - ./config:/app/config:ro
+      - ./certs:/certs:ro
+      - ./data:/app/data
+      - ./backups:/app/backups:ro
+      - ./input_invoices:/files/input
+      - ./processed_invoices:/files/processed
+      - ./accounting-api/static:/app/static:ro
+    networks:
+      - app_net
+      - db_net
+      - ops_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      docker-socket-proxy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; r=httpx.get('https://localhost:8443/api/health', verify='/certs/ca.crt', timeout=3); assert r.status_code == 200 and r.json().get('ok')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    logging: *json-log
+    restart: unless-stopped
+
+  invoice-worker:
+    build: ./accounting-api
+    entrypoint: ["python", "-m", "app.worker"]
+    deploy:
+      replicas: ${WORKER_REPLICAS:-2}
+    environment:
+      - TZ=Asia/Jerusalem
+      - DATABASE_URL=${DATABASE_URL:-}
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_DB=${POSTGRES_DB:-accounting}
+      - POSTGRES_USER=${POSTGRES_USER:-accounting_app}
+      - ACCOUNTING_DB_PASSWORD=${ACCOUNTING_DB_PASSWORD}
+      - POSTGRES_SSLMODE=${POSTGRES_SSLMODE:-verify-full}
+      - POSTGRES_SSLROOTCERT=${POSTGRES_SSLROOTCERT:-/certs/ca.crt}
+      - DB_POOL_SIZE=${DB_POOL_SIZE:-10}
+      - DB_MAX_OVERFLOW=${DB_MAX_OVERFLOW:-10}
+      - APP_ENCRYPTION_KEY=${APP_ENCRYPTION_KEY}
+      - WORKER_CONCURRENCY=${WORKER_CONCURRENCY:-1}
+      - WORKER_POLL_SECONDS=${WORKER_POLL_SECONDS:-0.5}
+    volumes:
+      - ./config:/app/config:ro
+      - ./certs:/certs:ro
+      - ./data:/app/data
+      - ./input_invoices:/files/input
+      - ./processed_invoices:/files/processed
+    networks:
+      - app_net
+      - db_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      accounting-api:
+        condition: service_healthy
+    logging: *json-log
+    restart: unless-stopped
+
+  pg-backup:
+    image: postgres:19-alpine
+    container_name: pg-backup
+    environment:
+      - TZ=Asia/Jerusalem
+      - POSTGRES_HOST=${POSTGRES_HOST:-postgres}
+      - POSTGRES_PORT=${POSTGRES_PORT:-5432}
+      - POSTGRES_BACKUP_USER=${POSTGRES_BACKUP_USER:-postgres}
+      - POSTGRES_SUPER_PASSWORD=${POSTGRES_SUPER_PASSWORD}
+      - POSTGRES_SSLMODE=${POSTGRES_SSLMODE:-verify-full}
+      - POSTGRES_SSLROOTCERT=${POSTGRES_SSLROOTCERT:-/certs/ca.crt}
+      - BACKUP_SCHEDULE=${BACKUP_SCHEDULE:-0 2 * * *}
+      - BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-14}
+      - BACKUP_DATABASES=${BACKUP_DATABASES:-accounting n8n}
+      - BACKUP_INCLUDE_ARCHIVE=${BACKUP_INCLUDE_ARCHIVE:-true}
+    volumes:
+      - ./backups:/backups
+      - ./certs:/certs:ro
+      - ./processed_invoices:/files/processed:ro
+      - ./infra/postgres/backup.sh:/usr/local/bin/backup.sh:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        echo "[pg-backup] Scheduler starting (cron='$${BACKUP_SCHEDULE}', retention=$${BACKUP_RETENTION_DAYS}d)"
+        printf '%s /bin/sh /usr/local/bin/backup.sh >> /proc/1/fd/1 2>&1\n' "$${BACKUP_SCHEDULE}" > /etc/crontabs/root
+        exec crond -f -l 6
+    networks:
+      - db_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *json-log
+    restart: unless-stopped
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: n8n-demo
+    environment:
+      - N8N_HOST=n8n.localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=https
+      - N8N_SSL_CERT=/certs/n8n.crt
+      - N8N_SSL_KEY=/certs/n8n.key
+      - N8N_EDITOR_BASE_URL=https://n8n.localhost
+      - N8N_SECURE_COOKIE=true
+      - NODE_EXTRA_CA_CERTS=/certs/ca.crt
+      - GENERIC_TIMEZONE=Asia/Jerusalem
+      - TZ=Asia/Jerusalem
+      - NODES_EXCLUDE=[]
+      - N8N_RESTRICT_FILE_ACCESS_TO=/files
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=${N8N_POSTGRES_HOST:-postgres}
+      - DB_POSTGRESDB_PORT=${N8N_POSTGRES_PORT:-5432}
+      - DB_POSTGRESDB_DATABASE=${N8N_POSTGRES_DB:-n8n}
+      - DB_POSTGRESDB_USER=${N8N_POSTGRES_USER:-n8n_app}
+      - DB_POSTGRESDB_PASSWORD=${N8N_DB_PASSWORD}
+      - DB_POSTGRESDB_SSL_ENABLED=true
+      - DB_POSTGRESDB_SSL_CA_FILE=${POSTGRES_SSLROOTCERT:-/certs/ca.crt}
+      - DB_POSTGRESDB_SSL_REJECT_UNAUTHORIZED=true
+    volumes:
+      - n8n_v2_data:/home/node/.n8n
+      - ./certs:/certs:ro
+      - ./input_invoices:/files/input
+      - ./processed_invoices:/files/processed
+      - ./n8n:/files/n8n
+    networks:
+      - app_net
+      - db_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      accounting-api:
+        condition: service_healthy
+    logging: *json-log
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama-local
+    environment:
+      - OLLAMA_KEEP_ALIVE=${OLLAMA_KEEP_ALIVE:-30m}
+      - OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-2}
+      - OLLAMA_FLASH_ATTENTION=1
+      - OLLAMA_KV_CACHE_TYPE=q8_0
+      - OLLAMA_MAX_LOADED_MODELS=1
+      - OLLAMA_GPU_OVERHEAD=268435456
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - ollama_net
+    logging: *json-log
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    environment:
+      - MP_UI_TLS_CERT=/certs/mailpit.crt
+      - MP_UI_TLS_KEY=/certs/mailpit.key
+      - MP_SMTP_TLS_CERT=/certs/mailpit.crt
+      - MP_SMTP_TLS_KEY=/certs/mailpit.key
+      - MP_SMTP_REQUIRE_STARTTLS=true
+    volumes:
+      - ./certs:/certs:ro
+    networks:
+      - app_net
+    logging: *json-log
+    restart: unless-stopped
+
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: docker-socket-proxy
+    environment:
+      - CONTAINERS=1
+      - INFO=1
+      - VERSION=1
+      - LOGS=1
+      - POST=0
+      - EXEC=0
+      - IMAGES=0
+      - VOLUMES=0
+      - NETWORKS=0
+      - SERVICES=0
+      - TASKS=0
+      - SECRETS=0
+      - AUTH=0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - ops_net
+    logging: *json-log
+    restart: unless-stopped
+
+networks:
+  app_net:
+    driver: bridge
+  db_net:
+    driver: bridge
+    internal: true
+  db_local_net:
+    driver: bridge
+  ollama_net:
+    driver: bridge
+    internal: true
+  ops_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:
+  postgres_19_data:
+  n8n_v2_data:
+  caddy_data:
+  caddy_config:
+  ollama_data:
+    name: ai-accounting_ollama_data
+    external: true

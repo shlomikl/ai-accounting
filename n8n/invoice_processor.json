@@ -1,0 +1,68 @@
+{
+  "id": "3jtVtT0cUjzg6xo8",
+  "name": "AI Accounting - Invoice Processor",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Parallel Invoice Ingestion Dispatcher\n- Watches `/files/input` and immediately enqueues every new invoice via `POST https://accounting-api:8443/api/ingest/enqueue` (~20ms).\n- Files are processed concurrently by the PostgreSQL-backed **`invoice-worker` pool** (`FOR UPDATE SKIP LOCKED`, parallel Ollama GPU slots).",
+        "height": 150,
+        "width": 440
+      },
+      "id": "11111111-0000-4000-8000-000000000000",
+      "name": "Dispatcher Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -140]
+    },
+    {
+      "parameters": {
+        "triggerOn": "folder",
+        "path": "/files/input",
+        "events": [
+          "add"
+        ],
+        "options": {
+          "awaitWriteFinish": true,
+          "usePolling": true
+        }
+      },
+      "id": "11111111-0001-4000-8000-000000000001",
+      "name": "Watch Input Folder",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [0, 80]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://accounting-api:8443/api/ingest/enqueue",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ path: $json.path }) }}",
+        "options": {}
+      },
+      "id": "11111111-0002-4000-8000-000000000002",
+      "name": "Enqueue Invoice for Worker Pool",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280, 80],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "acct-svc-token-01",
+          "name": "Accounting API Service Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Watch Input Folder": {
+      "main": [[{"node": "Enqueue Invoice for Worker Pool", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

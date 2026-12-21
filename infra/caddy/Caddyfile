@@ -1,0 +1,63 @@
+{
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+	}
+}
+
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+https://localhost {
+	tls /certs/caddy.crt /certs/caddy.key
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy {
+		dynamic a accounting-api 8443
+		lb_policy round_robin
+		health_uri /api/health
+		health_interval 10s
+		health_timeout 3s
+		fail_duration 15s
+		transport http {
+			tls
+			tls_server_name accounting-api
+			tls_trusted_ca_certs /certs/ca.crt
+		}
+	}
+}
+
+https://n8n.localhost {
+	tls /certs/caddy.crt /certs/caddy.key
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy https://n8n:5678 {
+		transport http {
+			tls_trusted_ca_certs /certs/ca.crt
+		}
+	}
+}
+
+https://mail.localhost {
+	tls /certs/caddy.crt /certs/caddy.key
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy https://mailpit:8025 {
+		transport http {
+			tls_trusted_ca_certs /certs/ca.crt
+		}
+	}
+}
+
+# Internal-only TLS wrapper for Ollama (no host port published)
+https://:11435 {
+	tls /certs/caddy.crt /certs/caddy.key
+	reverse_proxy http://ollama:11434
+}

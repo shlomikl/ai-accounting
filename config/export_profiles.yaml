@@ -1,0 +1,42 @@
+# ============================================================
+#  Export profiles for accounting software import
+#  Adjust column names to the office's software version during onboarding.
+# ============================================================
+
+hashavshevet:
+  display_name: "חשבשבת"
+  # one row per debit/credit pair (classic "קליטת תנועות" layout)
+  layout: "pair"
+  sheet_name: "תנועות"
+  columns:
+    - { key: batch_line,   header: "מס' שורה" }
+    - { key: date,         header: "תאריך" }
+    - { key: value_date,   header: "תאריך ערך" }
+    - { key: reference,    header: "אסמכתא" ,  text: true }
+    - { key: reference2,   header: "אסמכתא 2", text: true }
+    - { key: details,      header: "פרטים" }
+    - { key: debit_account,  header: "חשבון חובה", text: true }
+    - { key: credit_account, header: "חשבון זכות", text: true }
+    - { key: amount,       header: "סכום" }
+  date_format: "%d/%m/%Y"
+  details_max_len: 50
+  outputs: ["xlsx"]
+
+rivhit:
+  display_name: "רווחית"
+  # one row per account (debit OR credit)
+  layout: "single"
+  sheet_name: "פקודות יומן"
+  columns:
+    - { key: entry_no,     header: "מס' פקודה" }
+    - { key: date,         header: "תאריך אסמכתא" }
+    - { key: value_date,   header: "תאריך ערך" }
+    - { key: reference,    header: "אסמכתא", text: true }
+    - { key: account,      header: "מס' חשבון", text: true }
+    - { key: account_name, header: "שם חשבון" }
+    - { key: debit,        header: "חובה" }
+    - { key: credit,       header: "זכות" }
+    - { key: details,      header: "פרטים" }
+  date_format: "%d/%m/%Y"
+  details_max_len: 50
+  outputs: ["xlsx", "txt"]     # txt = tab-delimited for Rivhit desktop

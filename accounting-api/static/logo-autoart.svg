@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 92" fill="none" role="img" aria-label="AutoArt AI Logo">
+  <defs>
+    <linearGradient id="aaGrad" x1="12" y1="14" x2="94" y2="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="52%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="aaStar" x1="72" y1="12" x2="98" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fluid infinity automation loop + stylized A apex (Option B) -->
+  <path
+    d="M 59 29 C 54 14, 42 14, 37 28 L 19 60 C 12 72, 24 84, 38 74 L 60 54 C 71 45, 84 53, 81 67 C 78 79, 64 83, 53 73 L 34 55 C 28 50, 21 55, 19 60"
+    stroke="url(#aaGrad)"
+    stroke-width="8.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Subtle right-leg continuation completing the A silhouette -->
+  <path
+    d="M 65 40 L 79 61"
+    stroke="url(#aaGrad)"
+    stroke-width="8.5"
+    stroke-linecap="round"
+  />
+
+  <!-- 4-point AI spark -->
+  <path
+    d="M 85 11 L 88.8 22.2 L 100 26 L 88.8 29.8 L 85 41 L 81.2 29.8 L 70 26 L 81.2 22.2 Z"
+    fill="url(#aaStar)"
+  />
+</svg>

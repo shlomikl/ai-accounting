@@ -1,0 +1,74 @@
+{
+  "name": "AI Accounting - Email IMAP & Graph Ingestion",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Email Invoice Ingestion (IMAP / Microsoft Graph)\n- Configure your mailbox directly in the Dashboard UI (**Settings -> Email Invoice Ingestion**) and use **AI Accounting - Email Scheduled Poll (UI Config)**, OR configure your mailbox IMAP credential on **Watch Mailbox (IMAP)** and activate this workflow.\n- For **Microsoft 365 / Graph API**, swap the trigger node for **Microsoft Outlook Trigger** (Download Attachments enabled) wired into **Extract Invoice Attachments**.\n- Matching customers by sender email (`customer_matcher.match_customer_by_sender`) routes attachments directly into `/files/input/<client>/`.",
+        "height": 180,
+        "width": 460
+      },
+      "id": "33333333-0000-4000-8000-000000000000",
+      "name": "Channel Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -180]
+    },
+    {
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": true,
+        "options": {}
+      },
+      "id": "33333333-0001-4000-8000-000000000001",
+      "name": "Watch Mailbox (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2,
+      "position": [0, 40]
+    },
+    {
+      "parameters": {
+        "jsCode": "const allowedExt = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);\nconst out = [];\nconst items = $input.all();\nfor (let i = 0; i < items.length; i++) {\n  const item = items[i];\n  const j = item.json || {};\n  const sender = j.from?.value?.[0]?.address || j.from?.text || j.from || j.sender?.emailAddress?.address || '';\n  const subject = j.subject || '';\n  const bin = item.binary || {};\n  for (const [key, meta] of Object.entries(bin)) {\n    const fname = meta.fileName || `${key}.${meta.fileExtension || 'pdf'}`;\n    const ext = fname.split('.').pop().toLowerCase();\n    if (!allowedExt.has(ext)) continue;\n    const buf = await this.helpers.getBinaryDataBuffer(i, key);\n    out.push({\n      json: {\n        filename: fname,\n        content_base64: buf.toString('base64'),\n        source: 'email',\n        sender: String(sender).slice(0, 250),\n        subject: String(subject).slice(0, 250),\n      },\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "33333333-0002-4000-8000-000000000002",
+      "name": "Extract Invoice Attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [280, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://accounting-api:8443/api/ingest/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "33333333-0003-4000-8000-000000000003",
+      "name": "Ingest Attachment via API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [560, 40],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "acct-svc-token-01",
+          "name": "Accounting API Service Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Watch Mailbox (IMAP)": {
+      "main": [[{"node": "Extract Invoice Attachments", "type": "main", "index": 0}]]
+    },
+    "Extract Invoice Attachments": {
+      "main": [[{"node": "Ingest Attachment via API", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

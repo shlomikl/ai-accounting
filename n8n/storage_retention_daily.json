@@ -1,0 +1,66 @@
+{
+  "name": "AI Accounting - Daily Archive Retention & Cleanup",
+  "active": true,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily Archive Retention & Cleanup (03:00)\n- Runs daily at 03:00 (`Asia/Jerusalem`).\n- Calls `POST https://accounting-api:8443/api/service/storage/retention/run`.\n- **Never deletes** approved, exported, ready, or needs_review documents (7-year statutory compliance).\n- Purges expired rejected/failed binaries per UI Settings (`storage`), cleans orphaned `_processing` temp files, and prunes empty inbox auto-detect directories.",
+        "height": 180,
+        "width": 460
+      },
+      "id": "66666666-0000-4000-8000-000000000000",
+      "name": "Retention Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -180]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 3 * * *"
+            }
+          ]
+        }
+      },
+      "id": "66666666-0001-4000-8000-000000000001",
+      "name": "Daily at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://accounting-api:8443/api/service/storage/retention/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      },
+      "id": "66666666-0002-4000-8000-000000000002",
+      "name": "Run Retention Policy via API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280, 40],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "acct-svc-token-01",
+          "name": "Accounting API Service Token"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily at 03:00": {
+      "main": [[{"node": "Run Retention Policy via API", "type": "main", "index": 0}]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
